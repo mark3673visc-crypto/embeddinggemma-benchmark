@@ -24,3 +24,33 @@ from pathlib import Path
 
 import numpy as np
 
+ROOT = Path(__file__).parent
+CACHE = ROOT / "cache"
+RESULTS = ROOT / "results"
+
+MODELS = {
+    # Byte-identical copy of google/embeddinggemma-300m (same SHA-256 for every weight file),
+    # which needs a Hugging Face login to download.
+    "eg1": {
+        "id": "unsloth/embeddinggemma-300m",
+        "revision": "bfa3c846ac738e62aa61806ef9112d34acb1dc5a",
+        "dir": "embeddinggemma-300m",
+        "label": "EmbeddingGemma (300M)",
+        "kwargs": {},
+    },
+    "eg2": {
+        "id": "google/embeddinggemma-2",
+        "revision": "914f7f89142e33e77833254d9c9b90c3cef7303b",
+        "dir": "embeddinggemma-2",
+        "label": "EmbeddingGemma 2, text only (270M)",
+        "kwargs": {"config_kwargs": {"vision_config": None, "audio_config": None}},
+    },
+    "eg2-full": {
+        "id": "google/embeddinggemma-2",
+        "revision": "914f7f89142e33e77833254d9c9b90c3cef7303b",
+        "dir": "embeddinggemma-2",
+        "label": "EmbeddingGemma 2, all encoders (740M)",
+        "kwargs": {},
+    },
+}
+
