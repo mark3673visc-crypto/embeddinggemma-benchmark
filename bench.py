@@ -54,3 +54,14 @@ MODELS = {
     },
 }
 
+QUERY_PREFIX = "task: code retrieval | query: "
+DOC_PREFIX = "title: none | text: "
+DIMS = [768, 512, 256, 128]
+CSN_LANGS = ["python", "javascript", "go", "ruby", "java", "php"]
+TASKS = [f"csn-{lang}" for lang in CSN_LANGS] + ["cosqa"]
+MAX_SEQ_LENGTH = 1024
+
+
+# ---------- data ----------
+
+
