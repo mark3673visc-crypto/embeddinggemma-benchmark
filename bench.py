@@ -65,3 +65,48 @@ MAX_SEQ_LENGTH = 1024
 # ---------- data ----------
 
 
+def load_task(task):
+    """Returns (query ids, query texts, doc ids, doc texts, qrels {query id: {doc id: grade}})."""
+    from datasets import load_dataset
+
+    if task.startswith("csn-"):
+        lang = task[4:]
+        name = "mteb/CodeSearchNetRetrieval"
+        corpus = load_dataset(name, f"{lang}-corpus", split="test")
+        queries = load_dataset(name, f"{lang}-queries", split="test")
+        qrels = load_dataset(name, f"{lang}-qrels", split="test")
+    elif task == "cosqa":
+        name = "mteb/cosqa"
+        corpus = load_dataset(name, "corpus", split="test")
+        queries = load_dataset(name, "queries", split="test")
+        qrels = load_dataset(name, "qrels", split="test")
+    else:
+        raise ValueError(task)
+
+    # CodeSearchNet names the id column "id", CosQA "_id"; scores come as strings.
+    def key(row):
+        return str(row["_id"] if "_id" in row else row["id"])
+
+    rel = {}
+    for row in qrels:
+        if float(row["score"]) > 0:
+            rel.setdefault(str(row["query-id"]), {})[str(row["corpus-id"])] = float(row["score"])
+    # Only queries that have a relevant document are scored.
+    queries = [q for q in queries if key(q) in rel]
+
+    def doc_text(d):
+        title = (d.get("title") or "").strip()
+        return f"{title}\n{d['text']}" if title else d["text"]
+
+    return (
+        [key(q) for q in queries],
+        [q["text"] for q in queries],
+        [key(d) for d in corpus],
+        [doc_text(d) for d in corpus],
+        rel,
+    )
+
+
+# ---------- model ----------
+
+
