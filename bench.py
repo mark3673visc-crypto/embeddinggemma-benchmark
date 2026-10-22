@@ -130,3 +130,13 @@ def load_model(key, device="cpu"):
     return model
 
 
+def encode(model, texts, prefix, batch_size):
+    return model.encode(
+        [prefix + t for t in texts],
+        batch_size=batch_size,
+        normalize_embeddings=True,
+        convert_to_numpy=True,
+        show_progress_bar=True,
+    ).astype(np.float32)
+
+
