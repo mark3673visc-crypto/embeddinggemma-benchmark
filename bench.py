@@ -110,3 +110,23 @@ def load_task(task):
 # ---------- model ----------
 
 
+def load_model(key, device="cpu"):
+    import torch
+    from sentence_transformers import SentenceTransformer
+
+    spec = MODELS[key]
+    # A local copy in models/<dir> (e.g. from download.sh) is used when present; otherwise the pinned
+    # revision is downloaded from Hugging Face.
+    local = ROOT / "models" / spec["dir"]
+    source = {"model_name_or_path": str(local)} if (local / "model.safetensors").exists() else {
+        "model_name_or_path": spec["id"],
+        "revision": spec["revision"],
+    }
+    # float32: the model card warns against float16, and bfloat16 is slow on most CPUs.
+    model = SentenceTransformer(
+        **source, device=device, model_kwargs={"torch_dtype": torch.float32}, **spec["kwargs"]
+    )
+    model.max_seq_length = MAX_SEQ_LENGTH
+    return model
+
+
