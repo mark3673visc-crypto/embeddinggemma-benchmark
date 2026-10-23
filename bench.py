@@ -140,3 +140,11 @@ def encode(model, texts, prefix, batch_size):
     ).astype(np.float32)
 
 
+def truncate(emb, dim):
+    out = emb[:, :dim]
+    return out / np.linalg.norm(out, axis=1, keepdims=True)
+
+
+# ---------- metrics ----------
+
+
