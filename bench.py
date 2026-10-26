@@ -148,3 +148,32 @@ def truncate(emb, dim):
 # ---------- metrics ----------
 
 
+def evaluate(q, d, qids, dids, qrels, k=10):
+    scores = q @ d.T
+    top = np.argsort(-scores, axis=1)[:, :k]
+    ndcg, mrr, r1, r10 = [], [], [], []
+    for i, qid in enumerate(qids):
+        rel = qrels[qid]
+        ranked = [dids[j] for j in top[i]]
+        gains = [rel.get(doc, 0) for doc in ranked]
+        dcg = sum(g / np.log2(rank + 2) for rank, g in enumerate(gains))
+        ideal = sorted(rel.values(), reverse=True)[:k]
+        idcg = sum(g / np.log2(rank + 2) for rank, g in enumerate(ideal))
+        ndcg.append(dcg / idcg)
+        first = next((rank for rank, g in enumerate(gains) if g > 0), None)
+        mrr.append(0 if first is None else 1 / (first + 1))
+        r1.append(sum(1 for doc in ranked[:1] if doc in rel) / len(rel))
+        r10.append(sum(1 for doc in ranked if doc in rel) / len(rel))
+    return {
+        "ndcg@10": 100 * float(np.mean(ndcg)),
+        "mrr@10": 100 * float(np.mean(mrr)),
+        "recall@1": 100 * float(np.mean(r1)),
+        "recall@10": 100 * float(np.mean(r10)),
+        "queries": len(qids),
+        "docs": len(dids),
+    }
+
+
+# ---------- commands ----------
+
+
