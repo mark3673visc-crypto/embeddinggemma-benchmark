@@ -177,3 +177,32 @@ def evaluate(q, d, qids, dids, qrels, k=10):
 # ---------- commands ----------
 
 
+def environment():
+    import sentence_transformers
+    import torch
+    import transformers
+
+    cpu = platform.processor()
+    try:
+        cpu = (
+            subprocess.run(
+                ["powershell", "-NoProfile", "-Command", "(Get-CimInstance Win32_Processor).Name"],
+                capture_output=True,
+                text=True,
+                timeout=30,
+            ).stdout.strip()
+            or cpu
+        )
+    except Exception:
+        pass
+    return {
+        "cpu": cpu,
+        "threads": torch.get_num_threads(),
+        "python": platform.python_version(),
+        "torch": torch.__version__,
+        "transformers": transformers.__version__,
+        "sentence_transformers": sentence_transformers.__version__,
+        "max_seq_length": MAX_SEQ_LENGTH,
+    }
+
+
