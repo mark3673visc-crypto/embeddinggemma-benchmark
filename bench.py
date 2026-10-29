@@ -227,3 +227,53 @@ def cmd_quality(args):
     (RESULTS / f"quality-{args.model}.json").write_text(json.dumps(out, indent=2))
 
 
+def cmd_speed(args):
+    import psutil
+    import torch
+
+    proc = psutil.Process()
+    rss = lambda: proc.memory_info().rss / 2**20  # noqa: E731
+    base = rss()
+    started = time.perf_counter()
+    model = load_model(args.model, "cpu")
+    load_s = time.perf_counter() - started
+    after_load = rss()
+
+    _, qtexts, _, dtexts, _ = load_task("cosqa")
+    queries = qtexts[: args.queries]
+    docs = dtexts[: args.docs]
+    with torch.inference_mode():
+        for text in queries[:10]:  # warm-up
+            model.encode(QUERY_PREFIX + text)
+        latencies = []
+        for text in queries:
+            t = time.perf_counter()
+            model.encode(QUERY_PREFIX + text, normalize_embeddings=True)
+            latencies.append(1000 * (time.perf_counter() - t))
+        t = time.perf_counter()
+        model.encode([DOC_PREFIX + doc for doc in docs], batch_size=32, normalize_embeddings=True)
+        docs_per_s = len(docs) / (time.perf_counter() - t)
+
+    params = sum(p.numel() for p in model.parameters())
+    mem = proc.memory_info()
+    out = {
+        "model": MODELS[args.model],
+        "environment": environment(),
+        "parameters_millions": round(params / 1e6, 1),
+        "load_seconds": round(load_s, 1),
+        "rss_model_mb": round(after_load - base),
+        "rss_after_encoding_mb": round(rss()),
+        "peak_working_set_mb": round(getattr(mem, "peak_wset", mem.rss) / 2**20),
+        "query_latency_ms": {
+            "median": round(statistics.median(latencies), 1),
+            "p95": round(float(np.percentile(latencies, 95)), 1),
+            "queries": len(latencies),
+        },
+        "docs_per_second": round(docs_per_s, 1),
+        "docs": len(docs),
+    }
+    print(json.dumps(out, indent=2))
+    RESULTS.mkdir(exist_ok=True)
+    (RESULTS / f"speed-{args.model}.json").write_text(json.dumps(out, indent=2))
+
+
