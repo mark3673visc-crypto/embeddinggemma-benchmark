@@ -206,3 +206,24 @@ def environment():
     }
 
 
+def cmd_quality(args):
+    model = load_model(args.model, args.device)
+    out = {"model": MODELS[args.model], "environment": environment(), "tasks": {}}
+    for task in args.tasks:
+        qids, qtexts, dids, dtexts, qrels = load_task(task)
+        folder = CACHE / args.model
+        folder.mkdir(parents=True, exist_ok=True)
+        qfile, dfile = folder / f"{task}-queries.npy", folder / f"{task}-corpus.npy"
+        if not dfile.exists():
+            started = time.perf_counter()
+            np.save(dfile, encode(model, dtexts, DOC_PREFIX, args.batch_size))
+            print(f"{task}: encoded {len(dtexts)} docs in {time.perf_counter() - started:.0f}s")
+        if not qfile.exists():
+            np.save(qfile, encode(model, qtexts, QUERY_PREFIX, args.batch_size))
+        q, d = np.load(qfile), np.load(dfile)
+        out["tasks"][task] = {str(dim): evaluate(truncate(q, dim), truncate(d, dim), qids, dids, qrels) for dim in DIMS}
+        print(task, {dim: round(m["ndcg@10"], 2) for dim, m in out["tasks"][task].items()})
+    RESULTS.mkdir(exist_ok=True)
+    (RESULTS / f"quality-{args.model}.json").write_text(json.dumps(out, indent=2))
+
+
