@@ -2,4 +2,5 @@ torch
 transformers
 sentence-transformers
 datasets
+psutil
 numpy
