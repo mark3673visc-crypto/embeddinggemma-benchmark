@@ -277,3 +277,63 @@ def cmd_speed(args):
     (RESULTS / f"speed-{args.model}.json").write_text(json.dumps(out, indent=2))
 
 
+def cmd_report(args):
+    def load(name):
+        path = RESULTS / name
+        return json.loads(path.read_text()) if path.exists() else None
+
+    lines = ["# Results", ""]
+    q1, q2 = load("quality-eg1.json"), load("quality-eg2.json")
+    if q1 and q2:
+        env = q2["environment"]
+        lines += [
+            f"Embeddings in float32 with transformers {env['transformers']} and sentence-transformers "
+            f"{env['sentence_transformers']}, max sequence length {env['max_seq_length']}. "
+            "CPU and GPU runs give the same vectors (see README).",
+            "",
+            "## NDCG@10 by vector size",
+            "",
+            "| Task | Queries / docs | Model | 768 | 512 | 256 | 128 |",
+            "| --- | --- | --- | ---: | ---: | ---: | ---: |",
+        ]
+        for task in q2["tasks"]:
+            for key, q in (("eg1", q1), ("eg2", q2)):
+                if task not in q["tasks"]:
+                    continue
+                m = q["tasks"][task]
+                size = f"{m['768']['queries']:,} / {m['768']['docs']:,}"
+                lines.append(
+                    f"| {task} | {size} | {MODELS[key]['label']} | "
+                    + " | ".join(f"{m[str(d)]['ndcg@10']:.1f}" for d in DIMS)
+                    + " |"
+                )
+        lines += ["", "## Recall@10 by vector size", "", "| Task | Model | 768 | 512 | 256 | 128 |", "| --- | --- | ---: | ---: | ---: | ---: |"]
+        for task in q2["tasks"]:
+            for key, q in (("eg1", q1), ("eg2", q2)):
+                if task in q["tasks"]:
+                    m = q["tasks"][task]
+                    lines.append(f"| {task} | {MODELS[key]['label']} | " + " | ".join(f"{m[str(d)]['recall@10']:.1f}" for d in DIMS) + " |")
+
+    speeds = [(k, load(f"speed-{k}.json")) for k in MODELS]
+    speeds = [(k, s) for k, s in speeds if s]
+    if speeds:
+        lines += [
+            "",
+            "## Speed and memory (CPU, float32)",
+            "",
+            f"{speeds[0][1]['environment']['cpu']}, {speeds[0][1]['environment']['threads']} threads, "
+            f"torch {speeds[0][1]['environment']['torch']}. RAM is the process memory added by loading the model.",
+            "",
+            "| Model | Parameters loaded | RAM for the model | Query latency, median (p95) | Docs per second (batch 32) |",
+            "| --- | ---: | ---: | ---: | ---: |",
+        ]
+        for key, s in speeds:
+            lat = s["query_latency_ms"]
+            lines.append(
+                f"| {MODELS[key]['label']} | {s['parameters_millions']}M | {s['rss_model_mb']:,} MB | "
+                f"{lat['median']} ms ({lat['p95']} ms) | {s['docs_per_second']} |"
+            )
+    (RESULTS / "RESULTS.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
