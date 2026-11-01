@@ -337,3 +337,26 @@ def cmd_report(args):
     print("\n".join(lines))
 
 
+def main():
+    parser = argparse.ArgumentParser()
+    sub = parser.add_subparsers(dest="command", required=True)
+    q = sub.add_parser("quality")
+    q.add_argument("--model", choices=["eg1", "eg2"], required=True)
+    q.add_argument("--tasks", nargs="+", default=TASKS, choices=TASKS)
+    q.add_argument("--device", default="cpu")
+    q.add_argument("--batch-size", type=int, default=16)
+    q.set_defaults(run=cmd_quality)
+    s = sub.add_parser("speed")
+    s.add_argument("--model", choices=list(MODELS), required=True)
+    s.add_argument("--queries", type=int, default=200)
+    s.add_argument("--docs", type=int, default=512)
+    s.set_defaults(run=cmd_speed)
+    r = sub.add_parser("report")
+    r.set_defaults(run=cmd_report)
+    args = parser.parse_args()
+    os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+    args.run(args)
+
+
+if __name__ == "__main__":
+    main()
