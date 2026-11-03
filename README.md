@@ -11,6 +11,13 @@ A small, reproducible benchmark of Google's [EmbeddingGemma 2](https://huggingfa
 - **Scoring:** cosine similarity over the full corpus, NDCG@10, MRR@10, Recall@1 and Recall@10.
 - **Hardware:** to save time, most embeddings were computed on a GTX 1050 Ti (PyTorch 2.11.0+cu126); EmbeddingGemma 2's Python, JavaScript, Go, Ruby and Java embeddings were computed on the CPU. GPU and CPU vectors for the same inputs match (cosine similarity 1.000000, largest difference 2.7e-7).
 
+## Limitations
+
+- Both datasets are part of MTEB's code benchmark, which Google reports on, so this is an independent check on known benchmarks, not a test on unseen data.
+- Text and code only. Images, video and audio are not tested.
+- float32 on a desktop CPU. No quantization and no phone.
+- CodeSearchNet queries are docstrings, which are easier than real searches; CosQA is closer to how people search.
+
 ## Run it
 
 ```bash
