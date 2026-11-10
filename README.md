@@ -33,3 +33,7 @@ python bench.py speed --model eg1
 python bench.py report                   # writes results/RESULTS.md
 python chart.py                          # writes results/ndcg-vs-dims.png
 ```
+
+Models and datasets download from Hugging Face on first use. Embeddings are cached in `cache/`, so a rerun only scores. EmbeddingGemma 2's processor needs Pillow and torchvision even when loaded text only.
+
+Code: [Apache 2.0](LICENSE), the same license as EmbeddingGemma 2.
