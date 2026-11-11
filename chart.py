@@ -27,3 +27,13 @@ W, H = 1200, 700
 FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif'
 
 
+def scores(data, tasks):
+    return [sum(data["tasks"][t][d]["ndcg@10"] for t in tasks) / len(tasks) for d in DIMS]
+
+
+def nice_range(values, step):
+    lo = (min(values) // step) * step
+    hi = -(-max(values) // step) * step
+    return lo - (step if max(values) - lo < step else 0), hi + (step if hi - max(values) < step / 2 else 0)
+
+
