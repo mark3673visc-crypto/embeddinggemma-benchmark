@@ -80,3 +80,64 @@ def panel(x0, y0, w, h, title, note, lines, step):
     return out
 
 
+def main():
+    eg = {key: json.loads((RESULTS / f"quality-{key}.json").read_text()) for key, _, _ in SERIES}
+    svg = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family=\'{FONT}\'>',
+        f'<rect width="{W}" height="{H}" fill="{SURFACE}"/>',
+        f'<text x="48" y="64" font-size="30" font-weight="600" fill="{INK}">Code search quality as the vectors get shorter</text>',
+        f'<text x="48" y="98" font-size="19" fill="{INK_2}">NDCG@10, higher is better. Same queries and code for both models, float32.</text>',
+    ]
+    lx = 48
+    for _, label, color in SERIES:
+        svg.append(f'<circle cx="{lx + 7}" cy="134" r="6" fill="{color}"/>')
+        svg.append(f'<text x="{lx + 22}" y="140" font-size="18" fill="{INK}">{label}</text>')
+        lx += 22 + len(label) * 9.6 + 40
+    svg += panel(
+        48, 170, 540, 470, "CodeSearchNet", "6,000 docstring queries, average of 6 languages",
+        [(label, color, scores(eg[key], CSN)) for key, label, color in SERIES], 2,
+    )
+    svg += panel(
+        620, 170, 540, 470, "CosQA", "500 real web queries over 20,604 functions",
+        [(label, color, scores(eg[key], ["cosqa"])) for key, label, color in SERIES], 2,
+    )
+    svg.append(f'<text x="{W / 2}" y="{H - 14}" font-size="16" fill="{MUTED}" text-anchor="middle">Vector dimensions</text>')
+    svg.append("</svg>")
+
+    html = f'<!doctype html><meta charset="utf-8"><style>html,body{{margin:0;background:{SURFACE}}}</style>{"".join(svg)}'
+    (RESULTS / "ndcg-vs-dims.svg").write_text("".join(svg), encoding="utf8")
+    browser = next(
+        p
+        for p in [
+            os.environ.get("CHROME_PATH", ""),
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "/usr/bin/google-chrome",
+            "/usr/bin/chromium",
+        ]
+        if p and Path(p).exists()
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        page = Path(tmp) / "chart.html"
+        page.write_text(html, encoding="utf8")
+        subprocess.run(
+            [
+                browser,
+                "--headless=new",
+                "--hide-scrollbars",
+                "--force-device-scale-factor=2",
+                f"--window-size={W},{H}",
+                f"--user-data-dir={Path(tmp) / 'profile'}",
+                f"--screenshot={RESULTS / 'ndcg-vs-dims.png'}",
+                page.as_uri(),
+            ],
+            check=True,
+            capture_output=True,
+            timeout=120,
+        )
+    print("wrote results/ndcg-vs-dims.png and .svg")
+
+
+if __name__ == "__main__":
+    main()
