@@ -2,6 +2,22 @@
 
 A small, reproducible benchmark of Google's [EmbeddingGemma 2](https://huggingface.co/google/embeddinggemma-2) (released October 6, 2026) against the first [EmbeddingGemma](https://huggingface.co/google/embeddinggemma-300m), on natural-language code search, at every vector size the model supports. Speed and memory are measured on an ordinary desktop CPU.
 
+## Results
+
+NDCG@10 (higher is better). CodeSearchNet is the average of its 6 languages; per-language numbers and Recall@10 are in [results/RESULTS.md](results/RESULTS.md).
+
+| Benchmark | Model | 768 | 512 | 256 | 128 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| CodeSearchNet (6,000 queries) | EmbeddingGemma 2, text only | **90.8** | **90.7** | **90.2** | **88.0** |
+| | EmbeddingGemma | 90.1 | 89.7 | 88.5 | 86.0 |
+| CosQA (500 web queries, 20,604 functions) | EmbeddingGemma 2, text only | **49.4** | **49.1** | **46.2** | **42.0** |
+| | EmbeddingGemma | 44.7 | 42.5 | 40.8 | 38.7 |
+
+- On CosQA, the closest thing here to real developer searches, EmbeddingGemma 2 is 4.7 points ahead at full size, and finds the right function in the top 10 for 81.4% of queries versus 75.0%.
+- On CodeSearchNet the full-size gap is small (+0.6). The first model is ahead on Python (96.1 vs 95.5) and JavaScript (83.4 vs 82.5); EmbeddingGemma 2 wins Go (+2.8), Ruby (+1.3), PHP (+1.0) and Java (+0.2).
+- EmbeddingGemma 2 at 256 dimensions matches the first model at 768 on CodeSearchNet (90.2 vs 90.1) and beats it on CosQA (46.2 vs 44.7), with a third of the storage.
+- Shrinking vectors costs more on the harder benchmark: 768 to 256 costs EmbeddingGemma 2 0.6 points on CodeSearchNet but 3.2 on CosQA, and 128 costs 2.8 and 7.3. Google's model card shows the same pattern for its code average (78.68 at 768, 76.18 at 256, 71.41 at 128).
+
 ## Method
 
 - **Models:** `google/embeddinggemma-2` at revision `914f7f8`, loaded text only (`vision_config` and `audio_config` set to `None`, 271.0M parameters), and `unsloth/embeddinggemma-300m` at `bfa3c84`, a byte-identical copy of `google/embeddinggemma-300m` (every weight, tokenizer and config file has the same SHA-256), used because the Google repo needs a Hugging Face login.
