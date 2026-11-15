@@ -18,6 +18,18 @@ NDCG@10 (higher is better). CodeSearchNet is the average of its 6 languages; per
 - EmbeddingGemma 2 at 256 dimensions matches the first model at 768 on CodeSearchNet (90.2 vs 90.1) and beats it on CosQA (46.2 vs 44.7), with a third of the storage.
 - Shrinking vectors costs more on the harder benchmark: 768 to 256 costs EmbeddingGemma 2 0.6 points on CodeSearchNet but 3.2 on CosQA, and 128 costs 2.8 and 7.3. Google's model card shows the same pattern for its code average (78.68 at 768, 76.18 at 256, 71.41 at 128).
 
+### Speed and memory (CPU, float32)
+
+Intel Core i7-9700F (8 cores, 2019), 32 GB RAM, PyTorch 2.14.1 CPU build. Query latency is one query at a time; throughput is CosQA functions in batches of 32.
+
+| Model | Parameters loaded | RAM for the model | Peak while loading | Query latency, median | Functions per second |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| EmbeddingGemma | 307.6M | 1.6 GB | 2.8 GB | 67 to 72 ms | 7.9 to 8.0 |
+| EmbeddingGemma 2, text only | 271.0M | 1.5 GB | 3.3 GB | 72 to 81 ms | 4.9 to 5.6 |
+| EmbeddingGemma 2, all encoders | 744.4M | 3.3 GB | 5.1 GB | 85 ms | 5.4 to 5.5 |
+
+GB here is 1,024 MB. Ranges cover repeated runs (3 for EmbeddingGemma 2 text only, 2 for the others); the JSON files in `results/` hold the last run and `results/run1/` the first. On this CPU the new model is better but not faster. These are float32 PyTorch numbers, not comparable to Google's quantized on-device figures (about 191 MB for text only on a Pixel 11 Pro).
+
 ## Method
 
 - **Models:** `google/embeddinggemma-2` at revision `914f7f8`, loaded text only (`vision_config` and `audio_config` set to `None`, 271.0M parameters), and `unsloth/embeddinggemma-300m` at `bfa3c84`, a byte-identical copy of `google/embeddinggemma-300m` (every weight, tokenizer and config file has the same SHA-256), used because the Google repo needs a Hugging Face login.
