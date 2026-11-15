@@ -2,6 +2,8 @@
 
 A small, reproducible benchmark of Google's [EmbeddingGemma 2](https://huggingface.co/google/embeddinggemma-2) (released October 6, 2026) against the first [EmbeddingGemma](https://huggingface.co/google/embeddinggemma-300m), on natural-language code search, at every vector size the model supports. Speed and memory are measured on an ordinary desktop CPU.
 
+![NDCG@10 by vector size](results/ndcg-vs-dims.png)
+
 ## Results
 
 NDCG@10 (higher is better). CodeSearchNet is the average of its 6 languages; per-language numbers and Recall@10 are in [results/RESULTS.md](results/RESULTS.md).
